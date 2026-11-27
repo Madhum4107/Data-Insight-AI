@@ -47,6 +47,7 @@ def init_state():
         "last_voice": "",
         "loaded_name": "",
         "loaded_fingerprint": "",
+        "upload_reset_counter": 0,
     }
     for k, v in defaults.items():
         if k not in st.session_state:
@@ -484,7 +485,7 @@ def assistant_answer(question, frame, risk_df, risk_used, bundle):
 # ---------- upload ----------
 with st.sidebar:
     st.header("Dataset")
-    uploaded = st.file_uploader("Upload CSV / Excel / JSON", type=["csv", "xlsx", "xls", "json"])
+    uploaded = st.file_uploader("Upload CSV / Excel / JSON", type=["csv", "xlsx", "xls", "json"], key=f"dataset_upload_{st.session_state.upload_reset_counter}")
     if uploaded is not None:
         try:
             raw_bytes = uploaded.getvalue()
@@ -514,6 +515,7 @@ with st.sidebar:
         st.info("Upload a dataset to begin. A sample CSV is included in this ZIP.")
     else:
         if st.button("Reset current dataset"):
+            st.session_state.upload_reset_counter += 1
             for k in ["df", "model_bundle", "risk_df", "risk_used", "chat", "last_voice", "loaded_name", "loaded_fingerprint", "target"]:
                 st.session_state[k] = None if k in ["df", "model_bundle", "risk_df", "target"] else ([] if k in ["risk_used", "chat"] else "")
             st.rerun()
