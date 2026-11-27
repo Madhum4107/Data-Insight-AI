@@ -1,6 +1,7 @@
 import io
 import json
 import re
+import hashlib
 from datetime import datetime
 
 import numpy as np
@@ -45,6 +46,7 @@ def init_state():
         "chat": [],
         "last_voice": "",
         "loaded_name": "",
+        "loaded_fingerprint": "",
     }
     for k, v in defaults.items():
         if k not in st.session_state:
@@ -53,6 +55,11 @@ def init_state():
 init_state()
 
 # ---------- helpers ----------
+def upload_fingerprint(file_name, raw_bytes):
+    """Stable identity for upload content; avoids resetting app state on reruns."""
+    return hashlib.sha256(file_name.encode("utf-8") + b"\\0" + raw_bytes).hexdigest()
+
+
 def numeric_cols(frame):
     return frame.select_dtypes(include=np.number).columns.tolist()
 
@@ -480,26 +487,34 @@ with st.sidebar:
     uploaded = st.file_uploader("Upload CSV / Excel / JSON", type=["csv", "xlsx", "xls", "json"])
     if uploaded is not None:
         try:
-            name = uploaded.name.lower()
-            if name.endswith(".csv"):
-                loaded = pd.read_csv(uploaded)
-            elif name.endswith((".xlsx", ".xls")):
-                loaded = pd.read_excel(uploaded)
+            raw_bytes = uploaded.getvalue()
+            fingerprint = upload_fingerprint(uploaded.name, raw_bytes)
+            if fingerprint != st.session_state.loaded_fingerprint:
+                name = uploaded.name.lower()
+                source = io.BytesIO(raw_bytes)
+                if name.endswith(".csv"):
+                    loaded = pd.read_csv(source)
+                elif name.endswith((".xlsx", ".xls")):
+                    loaded = pd.read_excel(source)
+                else:
+                    loaded = pd.read_json(source)
+                st.session_state.df = loaded.copy()
+                st.session_state.model_bundle = None
+                st.session_state.chat = []
+                st.session_state.last_voice = ""
+                st.session_state.target = None
+                st.session_state.loaded_name = uploaded.name
+                st.session_state.loaded_fingerprint = fingerprint
+                st.success(f"{uploaded.name} loaded — {len(loaded):,} rows × {len(loaded.columns)} columns")
             else:
-                loaded = pd.read_json(uploaded)
-            st.session_state.df = loaded.copy()
-            st.session_state.model_bundle = None
-            st.session_state.chat = []
-            st.session_state.last_voice = ""
-            st.session_state.loaded_name = uploaded.name
-            st.success(f"{uploaded.name} loaded — {len(loaded):,} rows × {len(loaded.columns)} columns")
+                st.caption(f"Loaded dataset: {st.session_state.loaded_name} · {len(st.session_state.df):,} rows")
         except Exception as exc:
             st.error(f"Could not read file: {exc}")
     if st.session_state.df is None:
         st.info("Upload a dataset to begin. A sample CSV is included in this ZIP.")
     else:
         if st.button("Reset current dataset"):
-            for k in ["df", "model_bundle", "risk_df", "risk_used", "chat", "last_voice", "loaded_name", "target"]:
+            for k in ["df", "model_bundle", "risk_df", "risk_used", "chat", "last_voice", "loaded_name", "loaded_fingerprint", "target"]:
                 st.session_state[k] = None if k in ["df", "model_bundle", "risk_df", "target"] else ([] if k in ["risk_used", "chat"] else "")
             st.rerun()
     st.divider()
