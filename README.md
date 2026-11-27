@@ -55,7 +55,7 @@ Or double-click `run_app.bat` after installing the requirements.
 
 ## Important modeling note
 
-The ML metrics are baseline holdout measurements. The included sample dataset is small, so the numbers are suitable for demonstrating the workflow, not for claiming production-level predictive performance. In a real deployment, use a larger representative dataset and time-aware validation where appropriate.
+The current baseline compares candidate models on one fixed holdout and selects the best candidate using that same holdout. This makes the reported comparison optimistic (selection bias). The included sample dataset is also small. Metrics demonstrate workflow mechanics only; for defensible model assessment, add a separate validation split or cross-validation for model selection and reserve a final untouched test set. In a real deployment, use a larger representative dataset and time-aware validation where appropriate.
 
 ## ML target compatibility fix
 
