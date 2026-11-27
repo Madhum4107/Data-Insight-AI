@@ -1,5 +1,6 @@
-"""Lightweight source, dataset, and ML smoke tests for DataInsight AI."""
+"""Lightweight source, dataset, ML and upload-state smoke tests."""
 import ast
+import hashlib
 from pathlib import Path
 import pandas as pd
 
@@ -19,17 +20,14 @@ missing = required - set(df.columns)
 assert not missing, f"Sample CSV missing columns: {sorted(missing)}"
 assert len(df) >= 8, "Sample CSV is too small for the demo ML workflow"
 
-# Extract build_model_bundle without importing Streamlit, so this test can run
-# in a minimal validation environment as well as inside the project venv.
 tree = ast.parse(source_text)
-node = next(
-    n for n in tree.body
-    if isinstance(n, ast.FunctionDef) and n.name == "build_model_bundle"
-)
-function_code = ast.get_source_segment(source_text, node)
+nodes = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+function_code = ast.get_source_segment(source_text, nodes["build_model_bundle"])
+fingerprint_code = ast.get_source_segment(source_text, nodes["upload_fingerprint"])
 
 namespace = {}
 imports = """
+import hashlib
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
@@ -45,16 +43,19 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import train_test_split
 """
-exec(imports + function_code, namespace)
+exec(imports + function_code + "\n" + fingerprint_code, namespace)
 
-# Explicit regression/classification checks are intentionally included so the
-# two categorical invoice targets cannot regress unnoticed.
+fingerprint = namespace["upload_fingerprint"]
+same = fingerprint("sample.csv", b"col1,col2\n1,2")
+assert same == fingerprint("sample.csv", b"col1,col2\n1,2")
+assert same != fingerprint("sample.csv", b"col1,col2\n1,3")
+assert same != fingerprint("other.csv", b"col1,col2\n1,2")
+
 for target in ["payment_plan", "payment_status"]:
     bundle = namespace["build_model_bundle"](df, target)
     assert bundle["task"] == "classification"
     assert bundle["results"].shape[0] >= 1
     assert bundle["best"] in bundle["models"]
-
     model = bundle["models"][bundle["best"]]
     xnew = df.drop(columns=[target]).iloc[[0]].copy()
     prediction = model.predict(xnew)[0]
@@ -65,4 +66,5 @@ print(f"SAMPLE DATA: PASS ({len(df)} rows x {len(df.columns)} columns)")
 print("PAYMENT PLAN TARGET: PASS")
 print("PAYMENT STATUS TARGET: PASS")
 print("BEST-MODEL PREDICTION: PASS")
+print("UPLOAD FINGERPRINT / STATE RETENTION: PASS")
 print("NEXT: run 'python -m streamlit run app.py'")
