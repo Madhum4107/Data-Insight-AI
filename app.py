@@ -582,7 +582,7 @@ with tabs[3]:
         res=bundle["results"]
         metric_cols=[c for c in (["Accuracy","Balanced Accuracy","F1 Macro"] if bundle["task"]=="classification" else ["MAE","RMSE","R2"]) if c in res.columns]
         st.plotly_chart(px.bar(res,x="Model",y=metric_cols,barmode="group",title="Model comparison"),use_container_width=True)
-        st.caption("Metrics are measured on a held-out test split. Small datasets can produce unstable estimates; treat them as a baseline, not a production benchmark.")
+        st.caption("Candidates are compared and selected using the same holdout, so metrics can be optimistic from model-selection bias. For production-grade assessment, use cross-validation for selection and an untouched final test set. Small datasets are unstable; treat these as demonstrations only.")
     else:
         st.info("Choose a target and click Train & Compare Models.")
 
