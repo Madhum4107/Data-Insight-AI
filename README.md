@@ -2,6 +2,10 @@
 
 Portfolio-ready interactive workspace for dataset profiling, EDA, baseline machine learning, payment-risk analysis, prediction, local dataset-grounded assistance, voice readout, and downloads.
 
+## Live Demo
+
+[Open DataInsight AI](https://data-insight-ai-slk68lvcyhv4cxc7e37byy.streamlit.app/)
+
 ## Included
 - CSV / Excel / JSON upload
 - Dashboard with dataset preview and quick distributions
@@ -21,7 +25,7 @@ From the project folder:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
-.\.venv\Scripts\Activate.ps1
+.\\.venv\\Scripts\\Activate.ps1
 pip install -r requirements.txt
 python -m streamlit run app.py
 ```
@@ -30,7 +34,7 @@ If `.venv` does not exist yet:
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\\.venv\\Scripts\\Activate.ps1
 pip install -r requirements.txt
 python -m streamlit run app.py
 ```
